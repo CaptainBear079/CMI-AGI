@@ -21,7 +21,7 @@ int CTRL_FUNC__interpretCommand(char buffer[]) {
 				(*(unsigned int*)CMI_commandsArgs[0][1]) = EM_ENTITY__TYPE_ENTITY_ENGINE;
 			}
 			else {
-				fprintf(stderr, "[Controller] ERROR: Invalid command.\n");
+				fprintf(stderr, "[Controller iC V2] ERROR: Invalid command.\n");
 				for(int i2 = 0; i2 < t; i2++) {
 					free(tokens[i2].text);
 				}
@@ -54,7 +54,7 @@ int CTRL_FUNC__interpretCommand(char buffer[]) {
 
 			FILE* fptr = fopen(tempPATH, "r");
 			if(fptr == NULL) {
-				fprintf(stderr, "[Controller]: ERROR: Couldn't open file \"%s\".\n", tempPATH);
+				fprintf(stderr, "[Controller iC V2]: ERROR: Couldn't open file \"%s\".\n", tempPATH);
 				for(int i2 = 0; i2 < 8 && i2 < t; i2++) {
 					free(tokens[i2].text);
 				}
@@ -73,7 +73,7 @@ int CTRL_FUNC__interpretCommand(char buffer[]) {
 			size = ftell(fptr);
 
 			if(size < 0) {
-				fprintf(stderr, "[Controller]: ERROR: File \"%s\" is empty.\n", tempPATH);
+				fprintf(stderr, "[Controller iC V2]: ERROR: File \"%s\" is empty.\n", tempPATH);
 				fclose(fptr);
 				free(tempPATH);
 				free(CMI_commandsArgs[0][0]);
@@ -104,9 +104,31 @@ int CTRL_FUNC__interpretCommand(char buffer[]) {
 			size = 0;
 			void* value = NULL;
 			for(int i = 0; i < tokenCount; i++) {
-				if(strcmp("*", tempTOKENS[i].text) == 0) {
-					tempSIZE = sizeof(void*);
-					size += tempSIZE;
+				// NOTE: Check if .text is NULL
+				if(tempTOKENS[i].text == NULL) {
+					if(tempTOKENS[i].type == TOKEN__ASTERISK) {
+						tempSIZE = sizeof(void*);
+						size += tempSIZE;
+					}
+					else {
+						fprintf(
+							stderr,
+							"[Controller iC V2]: ERROR: Invalid type in \"%s\".\n - See https://github.com/CaptainBear079/CMI-AGI/blob/main/docs/Entities/info_files.md\n",
+							tempPATH
+						);
+						free(tempPATH);
+						free(CMI_commandsArgs[0][0]);
+						free(CMI_commandsArgs[0][1]);
+						free(CMI_commandsArgs[0][2]);
+						free(CMI_commandsArgs[0][3]);
+						free(CMI_commandsArgs[0][4]);
+						free(CMI_commandsArgs[0][5]);
+						free(CMI_commandsArgs[0]);
+						for(int i2 = 0; i2 < 8 && i2 < t; i2++) {
+							free(tokens[i2].text);
+						}
+						return 0;
+					}
 				}
 				else if(strcmp("int", tempTOKENS[i].text) == 0) {
 					tempSIZE = sizeof(int);
@@ -115,7 +137,7 @@ int CTRL_FUNC__interpretCommand(char buffer[]) {
 				else {
 					fprintf(
 						stderr,
-						"[Controller]: ERROR: Invalid type in \"%s\".\n - See https://github.com/CaptainBear079/CMI-AGI/blob/main/docs/Entities/info_files.md\n",
+						"[Controller iC V2]: ERROR: Invalid type in \"%s\".\n - See https://github.com/CaptainBear079/CMI-AGI/blob/main/docs/Entities/info_files.md\n",
 						tempPATH
 					);
 					free(tempPATH);
@@ -136,7 +158,7 @@ int CTRL_FUNC__interpretCommand(char buffer[]) {
 				if(i >= tokenCount) {
 					fprintf(
 						stderr,
-						"[Controller]: ERROR: The file \"%s\" is incomplete or corrupted.\n - See https://github.com/CaptainBear079/CMI-AGI/blob/main/docs/Entities/info_files.md\n",
+						"[Controller iC V2]: ERROR: The file \"%s\" is incomplete or corrupted.\n - See https://github.com/CaptainBear079/CMI-AGI/blob/main/docs/Entities/info_files.md\n",
 						tempPATH
 					);
 					free(tempPATH);
@@ -160,13 +182,13 @@ int CTRL_FUNC__interpretCommand(char buffer[]) {
 					mem = realloc(mem, size);
 				}
 
-				if(strcmp("/", tempTOKENS[i].text) == 0 && strcmp(":", tempTOKENS[i + 2].text) == 0) {
+				if(tempTOKENS[i].type == TOKEN__SLASH && tempTOKENS[i + 2].type == TOKEN__COLON) {
 					i += 3;
 					if(strcmp("NULL", tempTOKENS[i].text) == 0) {
 						if(sizeof(void*) > tempSIZE) {
 							fprintf(
 								stderr,
-								"[Controller]: ERROR: The file \"%s\" contains a field set to a bigger value than the type.\n - See https://github.com/CaptainBear079/CMI-AGI/blob/main/docs/Entities/info_files.md\n",
+								"[Controller iC V2]: ERROR: The file \"%s\" contains a field set to a bigger value than the type.\n - See https://github.com/CaptainBear079/CMI-AGI/blob/main/docs/Entities/info_files.md\n",
 								tempPATH
 							);
 							free(tempPATH);
@@ -185,10 +207,10 @@ int CTRL_FUNC__interpretCommand(char buffer[]) {
 						memcpy(&(mem[size - tempSIZE]), &value, sizeof(void*));
 					}
 					else if(strcmp("stdin", tempTOKENS[i].text) == 0) {
-						if(sizeof(char*) > tempSIZE) {
+						if(sizeof(char*) > tempSIZE && sizeof(int) > tempSIZE) {
 							fprintf(
 								stderr,
-								"[Controller]: ERROR: The file \"%s\" contains a field set to a bigger value than the type.\n - See https://github.com/CaptainBear079/CMI-AGI/blob/main/docs/Entities/info_files.md\n",
+								"[Controller iC V2]: ERROR: The file \"%s\" contains a field set to a bigger value than the type.\n - See https://github.com/CaptainBear079/CMI-AGI/blob/main/docs/Entities/info_files.md\n",
 								tempPATH
 							);
 							free(tempPATH);
@@ -205,6 +227,13 @@ int CTRL_FUNC__interpretCommand(char buffer[]) {
 							return 0;
 						}
 
+						// Printing the prompt
+						if(tempTOKENS[i + 1].type == TOKEN__HASHTAG) {
+							i += 2;
+							printf("%s", tempTOKENS[i].text);
+							fflush(stdout);
+						}
+
 						if(sizeof(int) == tempSIZE) {
 							int temp = 0;
 							scanf("%d", &temp);
@@ -218,7 +247,7 @@ int CTRL_FUNC__interpretCommand(char buffer[]) {
 						else {
 							fprintf(
 								stderr,
-								"[Controller]: ERROR: The file \"%s\" Tries to assign user input to a unsupported type.\n - See https://github.com/CaptainBear079/CMI-AGI/blob/main/docs/Entities/info_files.md\n",
+								"[Controller iC V2]: ERROR: The file \"%s\" Tries to assign user input to a unsupported type.\n - See https://github.com/CaptainBear079/CMI-AGI/blob/main/docs/Entities/info_files.md\n",
 								tempPATH
 							);
 							free(tempPATH);
@@ -238,7 +267,7 @@ int CTRL_FUNC__interpretCommand(char buffer[]) {
 					else {
 						fprintf(
 							stderr,
-							"[Controller]: ERROR: The file \"%s\" contains an invalid value.\n - See https://github.com/CaptainBear079/CMI-AGI/blob/main/docs/Entities/info_files.md\n",
+							"[Controller iC V2]: ERROR: The file \"%s\" contains an invalid value.\n - See https://github.com/CaptainBear079/CMI-AGI/blob/main/docs/Entities/info_files.md\n",
 							tempPATH
 						);
 						free(tempPATH);
@@ -278,7 +307,7 @@ int CTRL_FUNC__interpretCommand(char buffer[]) {
 			return CMI__CTRL_FUNC__CREATE_3D;
 		}
 		else {
-			fprintf(stderr, "[Controller]: ERROR: Invalid command.");
+			fprintf(stderr, "[Controller iC V2]: ERROR: Invalid command.");
 			for(int i2 = 0; i2 < t; i2++) {
 				free(tokens[i2].text);
 			}
@@ -303,7 +332,7 @@ int CTRL_FUNC__interpretCommand(char buffer[]) {
 		return temp;
 	}
 	
-	fprintf(stderr, "[Controller]: ERROR: No or Invalid command.");
+	fprintf(stderr, "[Controller iC V2]: ERROR: No or Invalid command.");
 	return 0; // No/Invalid command
 }
 
