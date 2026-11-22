@@ -1,11 +1,11 @@
-CC = gcc
+CC ?= gcc
 CFLAGS = -g
 DESKTOP ?= X11
 CLIENT = cmi-client
-CLIENT_DEFINES = -D_W_$(DESKTOP) -D_WM_STD__$(DESKTOP) -D_GUI_SUPPORT -DCMI_CLIENT
-SERVER_DEFINES = -D_DEBUG -DCMI_SERVER
+CLIENT_DEFINES ?= -D_W_$(DESKTOP) -D_WM_STD__$(DESKTOP) -D_GUI_SUPPORT -DCMI_CLIENT
+SERVER_DEFINES ?= -D_DEBUG -DCMI_SERVER
 SERVER = cmi-server
-BUILD_DIR = build
+BUILD_DIR ?= build
 VP = Client/Viewport/viewport.c
 WM = Client/WindowManager/$(DESKTOP)/WindowManager$(DESKTOP).c
 EM = Server/EntityManager/EntityManager.c
@@ -15,6 +15,7 @@ all: create-build-dir build-util $(CLIENT) $(SERVER)
 
 create-build-dir:
 	mkdir -p $(BUILD_DIR)
+	cp Server/plugin.h $(BUILD_DIR)/plugin.h
 
 $(CLIENT): build-util
 	$(CC) $(CFLAGS) -c -o $(BUILD_DIR)/WM_$(DESKTOP).o $(WM) $(CLIENT_DEFINES) -l$(DESKTOP)
@@ -30,6 +31,9 @@ build-util:
 	$(CC) $(CFLAGS) -c -o $(BUILD_DIR)/util.o util/Tokenizer.c
 
 clean:
+	rm -f $(BUILD_DIR)/*.o
+
+clean-all:
 	rm -f $(BUILD_DIR)/*
 
 .PHONY: all clean
